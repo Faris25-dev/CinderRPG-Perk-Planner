@@ -123,7 +123,7 @@ html,body{background:#fff!important;color:#111!important}
 </head>
 <body>
 <header>
-  <div><h1>CinderRPG <span>perk planner</span></h1><p class="by">Made by Night · data from CinderExtras Two (Dec 6E build)</p></div>
+  <div><h1>CinderRPG <span>perk planner</span></h1><p class="by">Made by Night</p></div>
   <div class="search"><input id="q" type="search" placeholder="Search all perks" autocomplete="off" aria-label="Search all perks"><div id="results"></div></div>
 </header>
 <nav>
@@ -148,7 +148,7 @@ html,body{background:#fff!important;color:#111!important}
     </div>
   </aside>
 </main>
-<footer>Fan-made planner for the CinderRPG community. Perk names, numbers, costs and level gates are read from the CinderExtras Two mod; perk icons are the mod's own art. Some perk texts are still placeholders in the mod itself, so the numbers table and How it works notes are the best guide. Monk has no perk tree in this build.</footer>
+<footer>Made by Night for the CinderRPG community. CinderRPG and its perks belong to Luci.</footer>
 <div id="tip"></div>
 <div id="sheet" aria-hidden="true"></div>
 <script>
@@ -310,7 +310,7 @@ function buildSheet(){
   const secs=used.map(T=>{const [a,m]=needsFor(T.i);const rows=P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>{const t=tiers[p.i];return `<tr><td><i class="ico" style="${icoStyle(p,28)}"></i></td><td><b>${esc(p.name)}</b><br><span style="color:#555">${isCap(p)?"Capstone":"Tier "+["","I","II","III"][t]} · ${total(p,t)} pt${p.line>=0?" · "+esc(LINES[p.line].name):""}</span></td><td>${esc(blurb(p))}${fmtCur(p,t)?`<br><span style="color:#c2410c">${fmtCur(p,t)}</span>`:""}</td></tr>`}).join("");
     return `<section><h2>${esc(T.name)} · ${treePts(T.i)} points</h2><p class="need">${T.i===0?"No level needed":`Needs ${esc(T.name)} level ${a} and ${esc(T.mastery)} mastery ${m}`}</p>${T.i?treeMini(T.i):""}<table><thead><tr><th style="width:36px"></th><th style="width:30%">Perk</th><th>What it does (at your tier)</th></tr></thead><tbody>${rows}</tbody></table></section>`}).join("");
   const d=new Date();
-  $("sheet").innerHTML=`<h1>CinderRPG build</h1><p class="sub">Made with the CinderRPG perk planner by Night · ${d.toLocaleDateString()}</p><div class="sum"><div><b>${allPts()}</b>class points</div><div><b>${P.filter(p=>tiers[p.i]).length}</b>perks</div><div><b>${used.filter(T=>T.i).length}</b>subclass${used.filter(T=>T.i).length===1?"":"es"}</div></div>${secs||"<p>No perks picked yet.</p>"}<p class="link"><b>Open this build:</b> ${esc(url)}<br><b>Build code:</b> ${esc(encode())}</p><p class="foot">Data from CinderExtras Two (Dec 6E build). Fan-made, not an official BigHat Studios product.</p>`}
+  $("sheet").innerHTML=`<h1>CinderRPG build</h1><p class="sub">Made with the CinderRPG perk planner by Night · ${d.toLocaleDateString()}</p><div class="sum"><div><b>${allPts()}</b>class points</div><div><b>${P.filter(p=>tiers[p.i]).length}</b>perks</div><div><b>${used.filter(T=>T.i).length}</b>subclass${used.filter(T=>T.i).length===1?"":"es"}</div></div>${secs||"<p>No perks picked yet.</p>"}<p class="link"><b>Open this build:</b> ${esc(url)}<br><b>Build code:</b> ${esc(encode())}</p><p class="foot">Made by Night. CinderRPG and its perks belong to Luci.</p>`}
 $("pdf").addEventListener("click",()=>{if(!allPts()){say("Pick some perks first.");return}buildSheet();
   let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
   try{window.print();say(framed?"If no print window opened, use the public site (faris25-dev.github.io/CinderRPG-Perk-Planner) to save as PDF.":"In the print window, choose Save as PDF.")}catch(e){say("Your browser blocked printing here. Open the public site to save as PDF.")}});
