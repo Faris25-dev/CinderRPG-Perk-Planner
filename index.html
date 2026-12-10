@@ -291,7 +291,7 @@ function renderDetail(){
   let btns=`<button data-t="0" aria-pressed="${t===0}">None</button>`;for(let k=1;k<=mt;k++)btns+=`<button data-t="${k}" aria-pressed="${t===k}">${mt===1?"Take":"T"+k}</button>`;
   const rows=p.vals.map(v=>`<tr class="${v[2]?"adv":""}"><td>${esc(v[0]||"Value")}</td>${v.slice(3).map((x,k)=>`<td class="${t===k+1?"on":""}">${esc(fmt(x,v[1]))}</td>`).join("")}</tr>`).join("");
   const head=mt===1?"":`<thead><tr><th></th><th>T1</th><th>T2</th><th>T3</th></tr></thead>`;
-  let costs=[];for(let k=1;k<=mt;k++)costs.push(`${mt===1?"":"T"+k+": "}${cost(p,k)} pt · ${gateText(p,k)}`);
+  let costs=[`${mt===1?"Costs 1 point":"Each tier costs 1 point"} · ${gateText(p,1)}`];
   let extra="";if(t<mt){const save=tiers.slice();raise(sel,t+1);const add=perkPts()-P.reduce((s,q)=>s+total(q,save[q.i]),0)-(total(p,t+1)-total(p,t));tiers=save;if(add>0)extra=`<p class="note">Next tier also adds prerequisites worth ${add} point${add>1?"s":""}.</p>`}
   if(isCap(p)){const other=P.find(o=>o.tree===p.tree&&isCap(o)&&o.i!==sel&&tiers[o.i]);extra+=`<p class="note">Needs every perk in the ${esc(L.name)} line${p.tree===TK.KNIGHT.i&&L.name==="Paladin"?" except Oath Breaker":""}. One capstone per subclass${other?`; taking it drops <b>${esc(other.name)}</b>`:""}.</p>`}
   el.innerHTML=`<div class="dh"><i class="ico big" style="${icoStyle(p,64)}"></i><div><h3>${esc(p.name)}</h3><p class="meta">${esc(where)}${p.cd?` · ${p.cd >= 60 ? (p.cd/60)+" min" : p.cd+" s"} cooldown`:""}</p></div></div><div class="tiers">${btns}</div>${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${how(p)}${rows?`<div class="scroll"><table>${head}<tbody>${rows}</tbody></table></div>`:""}<p class="note">${costs.map(esc).join("<br>")}</p>${extra}`;
