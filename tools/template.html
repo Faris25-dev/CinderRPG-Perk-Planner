@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CinderRPG perk planner</title>
+<meta name="claude:search" content="A perk planner for the CinderRPG Minecraft server. Pick a class and subclass, click the icon stars in its constellation-style perk tree to buy tiers, and see each perk's numbers, point costs and level requirements. Builds are saved in the link so they can be shared. Similar to an Astral Sorcery perk planner or a skill tree calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game tool, a little ceremonial: night sky over a forge
+   IDEA the in-game perk screen: each subclass is a constellation of stars you light with class points
+   PICTURE the selected subclass's constellation, drawn with the mod's own layout, lit stars glowing ember
+   COLOUR deep violet-black sky, starlight ink, ember orange for points and selection, the mod's line colours on stars
+   TYPE Cinzel for names and titles, Nunito Sans for text
+   LAYOUT laptop: tabs on top, sky left, inspector and build summary right; phone: tabs, sky, then panels */
+:root{color-scheme:dark;--bg:#120d1b;--sky:#160f22;--panel:#1d1529;--edge:#3a2d4f;--ink:#efe8f7;--mute:#a99bbd;--ember:#ff7b47;--ember2:#ffc08a;--bad:#ff6b81}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+h1,h2,h3,.cz{font-family:Cinzel,Georgia,serif;letter-spacing:.01em}
+header{padding:16px max(3vw,16px) 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0;font-weight:700}
+h1 span{color:var(--ember)}
+.by{color:var(--mute);font-size:14px;margin:0 0 4px}
+.search{margin-left:auto;position:relative;width:min(320px,100%)}
+.search input{width:100%;height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);padding:0 14px;font-size:16px}
+.search input:focus,button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+#results{position:absolute;z-index:5;left:0;right:0;top:48px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:4px;display:none;max-height:360px;overflow:auto}
+#results button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+#results button:hover{background:#2a2039}
+#results small{display:block;color:var(--mute);font-size:13px}
+nav{padding:12px max(3vw,16px) 0}
+.row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.row button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:transparent;cursor:pointer;white-space:nowrap;font-weight:600}
+.row button:hover{border-color:var(--mute)}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#subs button[aria-pressed=true]{background:var(--ember);border-color:var(--ember);color:#1a0d06}
+.row b{display:inline-block;margin-left:8px;min-width:22px;padding:0 6px;border-radius:999px;background:#ffffff1f;font-size:13px;line-height:20px;text-align:center}
+#subs button[aria-pressed=true] b{background:#0000002a}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:12px max(3vw,16px) 24px}
+.sky{position:relative;background:radial-gradient(120% 90% at 50% 100%,#2a1630 0%,var(--sky) 55%,#0d0915 100%);border:1px solid var(--edge);border-radius:16px;min-height:560px;height:calc(100vh - 210px);max-height:900px;overflow:hidden}
+.sky svg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.skyhead{position:absolute;left:16px;top:12px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;z-index:1}
+.skyhead h2{margin:0;font-size:clamp(22px,2.6vw,30px);line-height:1.1}
+.skyhead p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.skyhead .pts{text-align:right;white-space:nowrap}
+.pts strong{display:block;font:700 30px/1 Cinzel,serif;color:var(--ember)}
+.hint{position:absolute;left:16px;bottom:10px;right:16px;color:var(--mute);font-size:13px;pointer-events:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:24px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#0d0915ee;border:1px solid var(--edge);border-radius:10px;padding:8px 12px;max-width:280px;font-size:14px;display:none}
+#tip b{font-family:Cinzel,serif;display:block;font-size:15px}
+#tip span{color:var(--mute)}
+.node{cursor:pointer}
+.node .hit{fill:transparent}
+.node:hover .core{stroke-width:3}
+aside{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px 18px}
+.card h3{margin:0;font-size:22px;line-height:1.15}
+.meta{color:var(--mute);font-size:14px;margin:2px 0 12px}
+.tiers{display:flex;gap:6px;margin:0 0 12px}
+.tiers button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:transparent;cursor:pointer;font-weight:700}
+.tiers button[aria-pressed=true]{background:var(--ember);border-color:var(--ember);color:#1a0d06}
+.tiers button:hover{border-color:var(--ember2)}
+.desc{margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:5px 4px;border-top:1px solid var(--edge);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{color:var(--mute);font-weight:600;border-top:0}
+td.on{color:var(--ember2);font-weight:700}
+.adv td:first-child{color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.warn{color:var(--bad)}
+.trees{display:flex;flex-direction:column;gap:2px;margin:8px 0 12px}
+.trees button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:none;border:0;border-top:1px solid var(--edge);padding:8px 2px;cursor:pointer}
+.trees button:hover{background:#ffffff08}
+.trees small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.trees strong{color:var(--ember2);white-space:nowrap}
+.total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.total strong{font:700 34px/1 Cinzel,serif;color:var(--ember)}
+.budget{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.budget input{width:84px;height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);padding:0 10px;font-size:16px;text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--edge);background:transparent;cursor:pointer;font-weight:600}
+.btns button.main{background:var(--ember);border-color:var(--ember);color:#1a0d06}
+.btns button:hover{border-color:var(--ember2)}
+.code{display:flex;gap:8px;margin-top:10px}
+.code input{flex:1;height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);padding:0 10px;font-size:16px}
+.ico{flex:none;display:inline-block;width:40px;height:40px;border-radius:6px;background-image:var(--atlas);image-rendering:pixelated;border:1px solid var(--edge);background-color:#160f22}
+.ico.big{width:64px;height:64px;border-radius:8px}
+#results .ico{width:32px;height:32px}
+#results button{display:flex;gap:10px;align-items:center}
+.dh{display:flex;gap:14px;align-items:center;margin-bottom:12px}.dh .meta{margin:2px 0 0}
+.tt{display:flex;gap:10px;align-items:center}#tip p{margin:8px 0 0;color:var(--ink)}#tip{max-width:320px}
+.how{margin:0 0 12px;background:#ffffff08;border-radius:10px;padding:10px 12px}.how h4{margin:0 0 6px;font:700 14px/1.3 "Nunito Sans",sans-serif;color:var(--ember2)}.how ul{margin:0;padding-left:18px;font-size:14px}.how li{margin:3px 0}.how b{font-weight:700}
+footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.sky{height:72vh;min-height:460px}}
+@media(max-width:600px){.sky{height:min(78vh,150vw);min-height:420px}.search{margin-left:0;width:100%}.skyhead .pts strong{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>CinderRPG <span>perk planner</span></h1><p class="by">Made by Night · data from CinderExtras Two (Dec 6E build)</p></div>
+  <div class="search"><input id="q" type="search" placeholder="Search all perks" autocomplete="off" aria-label="Search all perks"><div id="results"></div></div>
+</header>
+<nav>
+  <div class="row" id="arch" role="toolbar" aria-label="Class"></div>
+  <div class="row" id="subs" role="toolbar" aria-label="Subclass"></div>
+</nav>
+<main>
+  <section class="sky" id="sky">
+    <div class="skyhead"><div><h2 id="treeName"></h2><p id="treeSub"></p></div><div class="pts"><strong id="treePts">0</strong><span class="by">points here</span></div></div>
+    <svg id="svg" role="img" aria-label="Perk tree"></svg>
+    <p class="hint">Click a star to inspect it, click it again to add a tier. Right-click removes a tier. Missing prerequisites are added for you.</p>
+  </section>
+  <aside>
+    <div class="card" id="detail"></div>
+    <div class="card">
+      <div class="total"><div><h3>Your build</h3><span class="meta" id="sumLine"></span></div><strong id="total">0</strong></div>
+      <label class="budget" for="budget">Class points you have <input id="budget" type="number" min="0" max="9000" inputmode="numeric" placeholder="any"> <span id="left"></span></label>
+      <div class="trees" id="trees"></div>
+      <div class="btns"><button class="main" id="copyCode">Copy build code</button><button id="copyText">Copy as text</button><button id="undo">Undo</button><button id="resetTree">Reset subclass</button><button id="resetAll">Reset all</button></div>
+      <div class="code"><input id="codeIn" placeholder="Paste a build code" aria-label="Paste a build code" autocomplete="off"><div class="btns"><button id="load">Load</button></div></div>
+      <p class="note" id="msg">Your build also lives in this page's link, so Share → Copy link sends it as it is.</p>
+    </div>
+  </aside>
+</main>
+<footer>Fan-made planner for the CinderRPG community. Perk names, numbers, costs and level gates are read from the CinderExtras Two mod; perk icons are the mod's own art. Some perk texts are still placeholders in the mod itself, so the numbers table and How it works notes are the best guide. Monk has no perk tree in this build.</footer>
+<div id="tip"></div>
+<script>
+{
+const D = /*DATA*/;
+const UNITS=[["%",0],[" s",0],[" ticks",1],[" blocks",1],["x",0],[" health",0],[" mana",0],[" fortitude",0],[" damage",0],[" build-up",0],[" stacks",1],[" hits",1],["",0],[" hearts",1],[" degrees",1]];
+const ARCH=[["Warrior",["KNIGHT","SAMURAI","SPEARSAINT","BERSERKER"]],["Sorcerer",["DESTRUCTION","RESTORATION","CONJURATION","ABJURATION"]],["Ranger",["ARCHER","BALLISTAS","TREASURE_HUNTER","BARD"]],["Rogue",["THIEF","ASSASSIN","MONK","SWASHBUCKLER"]],["Alchemist",["CULINARIAN","DRUNKARD","ARCANIST","APOTHECARIAN"]],["Pack Rat",["COLLECTOR","CHARMER","ENCHANTER","SMITH"]],["Global",["GLOBAL"]]];
+const GATES=[[[1,10],[2,15],[3,20]],[[1,15],[2,20],[3,30]],[[2,20],[3,30],[4,45]],[[3,30],[4,45],[5,65]],[[5,45],[6,65],[7,90]],[[6,65],[7,90],[8,125]],[[7,90],[8,125],[9,175]],[[8,125],[9,175],[10,200]]];
+const CAP_GATE=[10,200], OVERRIDE={oath_breaker:[[10,125],[10,175],[10,200]],golemancer:[[1,15],[5,45],[8,125]]}, EXCLUDED={oath_breaker:1};
+const TREES=D.trees.map((t,i)=>({i,key:t[0],mastery:t[1],name:t[0]==="GLOBAL"?"Global":t[0].split("_").map(w=>w[0]+w.slice(1).toLowerCase()).join(" ")}));
+const TK=Object.fromEntries(TREES.map(t=>[t.key,t]));
+const LINES=D.lines.map((l,i)=>({i,name:l[0],tree:l[1],col:l[2]}));
+const P=D.perks.map((p,i)=>({i,id:p[0],name:p[1],tree:p[2],line:p[3],row:p[4],cd:p[5],desc:p[6],vals:p[7],icon:p[8],rules:p[9],parent:-1,side:0,kids:[]}));
+const ATLAS_B64="/*ATLAS*/";let ATL="";try{const bin=atob(ATLAS_B64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);ATL=URL.createObjectURL(new Blob([u],{type:"image/webp"}))}catch(e){ATL="data:image/webp;base64,"+ATLAS_B64}
+document.documentElement.style.setProperty("--atlas",`url("${ATL}")`);
+const icoStyle=(p,px)=>p.icon<0?"":`background-position:${-(p.icon%20)*px}px ${-Math.floor(p.icon/20)*px}px;background-size:${20*px}px ${20*px}px`;
+const blurb=p=>p.desc||(p.rules.find(r=>r[0]==="r")||[])[1]||"";
+const N=P.length, esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const isCap=p=>p.row===100, maxT=p=>isCap(p)?1:3, cost=(p,t)=>isCap(p)?1:[1,1,2][t-1], total=(p,t)=>{let s=0;for(let k=1;k<=Math.min(t,maxT(p));k++)s+=cost(p,k);return s};
+const START={}, CAPS={}, NEEDS={};
+P.forEach(p=>{if(p.row===0&&START[p.tree]==null)START[p.tree]=p.i});
+LINES.forEach(L=>{
+  const byRow=[];let cap=null;
+  P.forEach(p=>{if(p.line!==L.i)return;if(isCap(p))cap=cap??p;else if(p.row>=1&&p.row<=9&&!byRow[p.row])byRow[p.row]=p});
+  let trunk=START[L.tree]??-1, next=-1;
+  for(let r=1;r<=9;r++){const p=byRow[r];if(!p)continue;p.parent=trunk;
+    if([1,3,5,7,8].includes(r)&&!EXCLUDED[p.id]){trunk=p.i;continue}
+    p.side=next;next=-next}
+  NEEDS[L.i]=byRow.filter(p=>p&&!EXCLUDED[p.id]).map(p=>p.i);
+  if(cap){cap.parent=trunk;CAPS[L.i]=cap.i}
+});
+P.forEach(p=>{if(p.parent>=0)P[p.parent].kids.push(p.i)});
+const gate=(p,t)=>{if(p.tree===0)return null;if(OVERRIDE[p.id])return OVERRIDE[p.id][Math.min(t,3)-1];if(isCap(p))return CAP_GATE;return GATES[p.row===0?0:Math.min(p.row,7)][t-1]};
+const jhash=s=>{let h=0;for(const c of s)h=(Math.imul(h,31)+c.charCodeAt(0))|0;return h};
+// Same placement rules as the mod's own perk screen
+const POS=new Array(N);
+TREES.forEach(T=>{
+  const members=P.filter(p=>p.tree===T.i);
+  if(T.i===0){members.forEach((p,i)=>{const a=(-90+i*360/members.length)*Math.PI/180;POS[p.i]={x:Math.cos(a)*120,y:-174+Math.sin(a)*120}});return}
+  if(START[T.i]!=null)POS[START[T.i]]={x:0,y:0};
+  const ls=LINES.filter(l=>l.tree===T.i);
+  const trunkX=(c,s)=>{const t=Math.min(1,s/1.5);return c*t*(2-t)+Math.sign(c)*4*Math.max(0,s-1.5)};
+  ls.forEach((L,li)=>{
+    const col=(li-(ls.length-1)/2)*180, mem=P.filter(p=>p.line===L.i&&!isCap(p)).sort((a,b)=>a.row-b.row);let k=0;
+    mem.filter(p=>!p.side).forEach(p=>{k++;POS[p.i]={x:trunkX(col,k),y:-k*72}});
+    mem.filter(p=>p.side).forEach(p=>{const q=POS[p.parent]||{x:0,y:0};POS[p.i]={x:q.x+p.side*54,y:q.y-36}});
+    if(CAPS[L.i]!=null)POS[CAPS[L.i]]={x:trunkX(col,k+1.3),y:-(k+1.3)*72};
+  });
+  members.forEach(p=>{if(p.row!==0&&!isCap(p)){POS[p.i].x=Math.round(POS[p.i].x+(((jhash(p.id)%7)+7)%7));POS[p.i].y=Math.round(POS[p.i].y)}});
+});
+// State
+let tiers=new Uint8Array(N), view=TK.KNIGHT.i, sel=START[TK.KNIGHT.i], undo=[];
+const B62="0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const encode=()=>{let s="";tiers.forEach((t,i)=>{if(t){const v=i*4+t;s+=B62[Math.floor(v/62)]+B62[v%62]}});return "b1-"+view.toString(36)+"-"+s};
+const decode=code=>{const m=/^b1-([0-9a-z]+)-([0-9A-Za-z]*)$/.exec(String(code).trim().replace(/^#/,""));if(!m||m[2].length%2)return false;
+  const t=new Uint8Array(N);for(let k=0;k<m[2].length;k+=2){const v=B62.indexOf(m[2][k])*62+B62.indexOf(m[2][k+1]),i=v>>2,tt=v&3;if(i>=N||!tt)return false;t[i]=Math.min(tt,maxT(P[i]))}
+  tiers=t;const v=parseInt(m[1],36);if(v>=0&&v<TREES.length)view=v;return true};
+const snapshot=()=>{undo.push(tiers.slice());if(undo.length>100)undo.shift()};
+function raise(i,t){const p=P[i];if(tiers[i]>=t)return;
+  if(p.parent>=0)raise(p.parent,1);
+  if(isCap(p)){NEEDS[p.line].forEach(n=>raise(n,1));P.forEach(o=>{if(o.tree===p.tree&&isCap(o)&&o.i!==i)tiers[o.i]=0})}
+  tiers[i]=t}
+function drop(i){tiers[i]=0;const p=P[i];p.kids.forEach(k=>{if(tiers[k])drop(k)});if(p.line>=0&&!isCap(p)&&NEEDS[p.line].includes(i)&&CAPS[p.line]!=null)tiers[CAPS[p.line]]=0}
+function setTier(i,t){t=Math.max(0,Math.min(t,maxT(P[i])));if(t===tiers[i])return;snapshot();if(t===0)drop(i);else if(t>tiers[i])raise(i,t);else tiers[i]=t;render()}
+const treePts=ti=>P.reduce((s,p)=>s+(p.tree===ti?total(p,tiers[p.i]):0),0);
+const allPts=()=>P.reduce((s,p)=>s+total(p,tiers[p.i]),0);
+const needsFor=ti=>{let a=0,b=0;P.forEach(p=>{if(p.tree!==ti)return;for(let t=1;t<=tiers[p.i];t++){const g=gate(p,t);if(g){a=Math.max(a,g[0]);b=Math.max(b,g[1])}}});return[a,b]};
+const fmt=(v,u)=>{const n=Number.isInteger(v)?String(v):String(+v.toFixed(2));const [s,pl]=UNITS[u];return n+(pl&&v===1?s.slice(0,-1):s)};
+const gateText=(p,t)=>{const g=gate(p,t);if(!g)return "No level needed";const T=TREES[p.tree];return `${T.name} level ${g[0]} · ${T.mastery} mastery ${g[1]}`};
+// UI
+const $=id=>document.getElementById(id), svg=$("svg"), tip=$("tip");
+let arch=0;
+function renderTabs(){
+  arch=ARCH.findIndex(a=>a[1].includes(TREES[view].key));
+  $("arch").innerHTML=ARCH.map((a,i)=>{const pts=a[1].reduce((s,k)=>s+(TK[k]?treePts(TK[k].i):0),0);return `<button data-a="${i}" aria-pressed="${i===arch}">${a[0]}${pts?`<b>${pts}</b>`:""}</button>`}).join("");
+  $("subs").innerHTML=ARCH[arch][0]==="Global"?"":ARCH[arch][1].map(k=>{const T=TK[k];const label=T?T.name:k[0]+k.slice(1).toLowerCase();const pts=T?treePts(T.i):0;return `<button data-k="${k}" aria-pressed="${T&&T.i===view}">${label}${pts?`<b>${pts}</b>`:""}</button>`}).join("");
+}
+let monk=false;
+function renderSky(){
+  const T=TREES[view], ls=LINES.filter(l=>l.tree===view);
+  $("treeName").textContent=monk?"Monk":T.name;
+  $("treeSub").textContent=monk?"Rogue subclass":(view===0?"Shared by every class, no level gates":ARCH[arch][0]+" · "+ls.map(l=>l.name).join(", "));
+  $("treePts").textContent=monk?0:treePts(view);
+  const old=$("sky").querySelector(".empty");if(old)old.remove();
+  if(monk){svg.innerHTML="";$("sky").insertAdjacentHTML("beforeend",`<div class="empty"><p>Monk has no perk tree in this version of the mod yet.</p></div>`);return}
+  const mem=P.filter(p=>p.tree===view);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;mem.forEach(p=>{const q=POS[p.i];x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});
+  const W=svg.clientWidth||800,H=svg.clientHeight||600,padT=130,padB=120,padX=60;
+  let vw=x1-x0+padX*2,vh=y1-y0+padT+padB;const r=W/H;if(vw/vh<r)vw=vh*r;else vh=vw/r;
+  const cx=(x0+x1)/2, vx=cx-vw/2, vy=y0-padT-(vh-(y1-y0+padT+padB))/2;
+  svg.setAttribute("viewBox",`${vx} ${vy} ${vw} ${vh}`);
+  let s=1234+view*977;const rnd=()=>(s=s*16807%2147483647)/2147483647;let stars="";
+  for(let k=0;k<160;k++)stars+=`<circle cx="${(vx+rnd()*vw).toFixed(1)}" cy="${(vy+rnd()*vh).toFixed(1)}" r="${(rnd()*1.3+.3).toFixed(2)}" fill="#fff" opacity="${(rnd()*.5+.1).toFixed(2)}"/>`;
+  const f=W<520?1.25:W<800?1.1:1;
+  const col=p=>p.line>=0?LINES[p.line].col:"#e8e8f0";
+  let edges="";mem.forEach(p=>{if(p.parent<0)return;const a=POS[p.parent],b=POS[p.i],on=tiers[p.i]&&tiers[p.parent];edges+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?"#ffb37a":col(p)}" stroke-opacity="${on?.95:.28}" stroke-width="${on?3:1.6}"/>`});
+  if(view===0)mem.forEach((p,i)=>{const a=POS[p.i],b=POS[mem[(i+1)%mem.length].i];edges+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#e8e8f0" stroke-opacity=".25" stroke-width="1.6" stroke-dasharray="4 6"/>`});
+  const labels=ls.map(L=>{const c=POS[CAPS[L.i]];return c?`<text x="${c.x}" y="${c.y-44*f}" text-anchor="middle" class="cz" font-size="${17*f}" fill="${L.col}" style="paint-order:stroke;stroke:#120d1b;stroke-width:5px">${esc(L.name)}</text>`:""}).join("")+(view===0?mem.map(p=>{const q=POS[p.i];return `<text x="${q.x}" y="${q.y+40*f}" text-anchor="middle" font-size="${14*f}" fill="#a99bbd" style="paint-order:stroke;stroke:#120d1b;stroke-width:4px">${esc(p.name)}</text>`}).join(""):"")+(START[view]!=null?`<text x="0" y="${44*f}" text-anchor="middle" font-size="${14*f}" fill="#a99bbd" style="paint-order:stroke;stroke:#120d1b;stroke-width:4px">${esc(P[START[view]].name)}</text>`:"");
+  const nodes=mem.map(p=>{const q=POS[p.i],t=tiers[p.i],c=col(p),avail=!t&&(p.parent<0||tiers[p.parent]),cap=isCap(p),S=(p.row===0?34:cap?42:30)*f,h=S/2;
+    const stroke=t?"#ffb37a":c, op=t?1:avail?.85:.42;
+    let pips="";if(!cap)for(let k=1;k<=3;k++)pips+=`<circle cx="${(k-2)*7*f}" cy="${h+8*f}" r="${2.4*f}" fill="${t>=k?"#ffc08a":"#ffffff"}" fill-opacity="${t>=k?1:.2}"/>`;
+    const ico=p.icon<0?`<rect x="${-h}" y="${-h}" width="${S}" height="${S}" fill="#160f22"/>`:`<svg x="${-h}" y="${-h}" width="${S}" height="${S}" viewBox="${(p.icon%20)*32} ${Math.floor(p.icon/20)*32} 32 32"><use href="#atl"/></svg>`;
+    const frame=cap?`<rect x="${-h-4}" y="${-h-4}" width="${S+8}" height="${S+8}" rx="3" fill="none" stroke="${stroke}" stroke-width="${t?2.5:1.6}" transform="rotate(45)" stroke-opacity="${t?1:.8}"/>`:"";
+    return `<g class="node" data-i="${p.i}" transform="translate(${q.x} ${q.y})">${t?`<circle r="${h+16}" fill="url(#glow)"/>`:""}${p.i===sel?`<rect x="${-h-6}" y="${-h-6}" width="${S+12}" height="${S+12}" rx="6" fill="none" stroke="#ff7b47" stroke-width="2" stroke-dasharray="4 3"/>`:""}${frame}<g opacity="${op}">${ico}</g><rect class="core" x="${-h}" y="${-h}" width="${S}" height="${S}" rx="3" fill="none" stroke="${stroke}" stroke-width="${t?2.5:1.5}" stroke-opacity="${t?1:.75}"/>${pips}<circle class="hit" r="${h+10}"/></g>`}).join("");
+  svg.innerHTML=`<defs><image id="atl" href="${ATL}" width="640" height="640" style="image-rendering:pixelated"/><radialGradient id="glow"><stop offset="0" stop-color="#ff7b47" stop-opacity=".55"/><stop offset="1" stop-color="#ff7b47" stop-opacity="0"/></radialGradient></defs><g>${stars}</g><g>${edges}</g>${labels}<g>${nodes}</g>`;
+}
+function how(p){const basic=p.rules.filter(r=>r[0]==="r"||!r[3]),adv=p.rules.filter(r=>r[0]==="f"&&r[3]);
+  const li=r=>r[0]==="r"?`<li>${esc(r[1])}</li>`:`<li><b>${esc(r[1])}:</b> ${esc(r[2])}</li>`;
+  if(!p.rules.length)return p.desc?"":`<p class="desc note">No description in the mod yet.</p>`;
+  return `<div class="how"><h4>How it works</h4><ul>${basic.map(li).join("")}${adv.map(li).join("")}</ul></div>`}
+function renderDetail(){
+  const el=$("detail");
+  if(sel==null||monk){el.innerHTML=`<h3>Pick a star</h3><p class="meta">Its numbers, costs and level gates show here.</p>`;return}
+  const p=P[sel],t=tiers[sel],T=TREES[p.tree],L=p.line>=0?LINES[p.line]:null,mt=maxT(p);
+  const where=isCap(p)?`Capstone · ${L.name}`:p.row===0?`Starting perk · ${T.name}`:L?`${L.name} line · ${T.name}`:"Global perk";
+  let btns=`<button data-t="0" aria-pressed="${t===0}">None</button>`;for(let k=1;k<=mt;k++)btns+=`<button data-t="${k}" aria-pressed="${t===k}">${mt===1?"Take":"T"+k}</button>`;
+  const rows=p.vals.map(v=>`<tr class="${v[2]?"adv":""}"><td>${esc(v[0]||"Value")}</td>${v.slice(3).map((x,k)=>`<td class="${t===k+1?"on":""}">${esc(fmt(x,v[1]))}</td>`).join("")}</tr>`).join("");
+  const head=mt===1?"":`<thead><tr><th></th><th>T1</th><th>T2</th><th>T3</th></tr></thead>`;
+  let costs=[];for(let k=1;k<=mt;k++)costs.push(`${mt===1?"":"T"+k+": "}${cost(p,k)} pt · ${gateText(p,k)}`);
+  let extra="";if(t<mt){const save=tiers.slice();raise(sel,t+1);const add=allPts()-P.reduce((s,q)=>s+total(q,save[q.i]),0)-(total(p,t+1)-total(p,t));tiers=save;if(add>0)extra=`<p class="note">Next tier also adds prerequisites worth ${add} point${add>1?"s":""}.</p>`}
+  if(isCap(p)){const other=P.find(o=>o.tree===p.tree&&isCap(o)&&o.i!==sel&&tiers[o.i]);extra+=`<p class="note">Needs every perk in the ${esc(L.name)} line${p.tree===TK.KNIGHT.i&&L.name==="Paladin"?" except Oath Breaker":""}. One capstone per subclass${other?`; taking it drops <b>${esc(other.name)}</b>`:""}.</p>`}
+  el.innerHTML=`<div class="dh"><i class="ico big" style="${icoStyle(p,64)}"></i><div><h3>${esc(p.name)}</h3><p class="meta">${esc(where)}${p.cd?` · ${p.cd >= 60 ? (p.cd/60)+" min" : p.cd+" s"} cooldown`:""}</p></div></div><div class="tiers">${btns}</div>${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${how(p)}${rows?`<div class="scroll"><table>${head}<tbody>${rows}</tbody></table></div>`:""}<p class="note">${costs.map(esc).join("<br>")}</p>${extra}`;
+}
+function renderBuild(){
+  const tot=allPts();$("total").textContent=tot;
+  const owned=P.filter(p=>tiers[p.i]).length;$("sumLine").textContent=owned?`${owned} perk${owned>1?"s":""}, ${tot} class point${tot===1?"":"s"}`:"Nothing picked yet";
+  const b=parseInt($("budget").value,10);$("left").innerHTML=isNaN(b)?"":(b-tot>=0?`${b-tot} left`:`<span class="warn">${tot-b} over</span>`);
+  const used=TREES.filter(T=>treePts(T.i));
+  $("trees").innerHTML=used.length?used.map(T=>{const [a,m]=needsFor(T.i);const cap=P.find(p=>p.tree===T.i&&isCap(p)&&tiers[p.i]);return `<button data-v="${T.i}"><span>${esc(T.name)}${cap?` · ${esc(cap.name)}`:""}</span><strong>${treePts(T.i)} pts</strong><small>${T.i===0?"No level needed":`Needs ${esc(T.name)} level ${a} · ${esc(T.mastery)} mastery ${m}`}</small></button>`}).join(""):`<p class="note">Pick perks in any subclass. Points from every tree add up here, with the levels the build needs.</p>`;
+}
+function render(){monk=false;renderTabs();renderSky();renderDetail();renderBuild();try{history.replaceState(null,"","#"+encode())}catch(e){}}
+// Events
+$("arch").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=ARCH[+b.dataset.a];const k=a[1].find(k=>TK[k]);view=TK[k].i;sel=START[view]??P.find(p=>p.tree===view).i;render()});
+$("subs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const T=TK[b.dataset.k];if(!T){monk=true;sel=null;$("subs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderSky();renderDetail();return}view=T.i;sel=START[view];render()});
+svg.addEventListener("click",e=>{const g=e.target.closest(".node");if(!g)return;const i=+g.dataset.i;if(sel===i)setTier(i,tiers[i]+1);else{sel=i;renderSky();renderDetail()}});
+svg.addEventListener("contextmenu",e=>{const g=e.target.closest(".node");if(!g)return;e.preventDefault();const i=+g.dataset.i;sel=i;setTier(i,tiers[i]-1);renderDetail();renderSky()});
+svg.addEventListener("mousemove",e=>{const g=e.target.closest(".node");if(!g){tip.style.display="none";return}const p=P[+g.dataset.i],t=tiers[p.i];
+  const bl=blurb(p);tip.innerHTML=`<div class="tt"><i class="ico" style="${icoStyle(p,40)}"></i><div><b>${esc(p.name)}</b><span>${isCap(p)?(t?"Taken":"Capstone"):`Tier ${t}/3`} · next ${t<maxT(p)?cost(p,t+1)+" pt":"maxed"}</span></div></div>${bl?`<p>${esc(bl.length>180?bl.slice(0,177)+"...":bl)}</p>`:""}`;tip.style.display="block";
+  const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);tip.style.left=x+"px";tip.style.top=y+"px"});
+svg.addEventListener("mouseleave",()=>tip.style.display="none");
+$("detail").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b)setTier(sel,+b.dataset.t)});
+$("trees").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;view=+b.dataset.v;sel=START[view]??P.find(p=>p.tree===view).i;render()});
+const say=t=>{$("msg").textContent=t};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
+$("copyCode").addEventListener("click",async()=>{const c=encode();$("codeIn").value=c;say(await copy(c)?"Build code copied. Others paste it into the box above and press Load.":"Copy was blocked. The code is in the box above, select and copy it.")});
+$("copyText").addEventListener("click",async()=>{const parts=TREES.filter(T=>treePts(T.i)).map(T=>{const [a,m]=needsFor(T.i);return `${T.name} (${treePts(T.i)} pts${T.i?`, lv ${a}, ${T.mastery} mastery ${m}`:""}): `+P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>p.name+(isCap(p)?"":" "+["","I","II","III"][tiers[p.i]])).join(", ")});
+  const txt=`CinderRPG build, ${allPts()} class points\n${parts.join("\n")}\nBuild code: ${encode()}`;say(await copy(txt)?"Build copied as text, ready for Discord.":"Copy was blocked by the browser.")});
+$("undo").addEventListener("click",()=>{if(undo.length){tiers=undo.pop();render()}else say("Nothing to undo.")});
+$("resetTree").addEventListener("click",()=>{snapshot();P.forEach(p=>{if(p.tree===view)tiers[p.i]=0});render()});
+$("resetAll").addEventListener("click",()=>{snapshot();tiers=new Uint8Array(N);render()});
+$("load").addEventListener("click",()=>{const save=tiers.slice();if(decode($("codeIn").value)){undo.push(save);sel=START[view]??P.find(p=>p.tree===view).i;render();say("Build loaded.")}else say("That code doesn't look right. It starts with b1-.")});
+$("budget").addEventListener("input",()=>{try{localStorage.setItem("cinderBudget",$("budget").value)}catch(e){}renderBuild()});
+try{const b=localStorage.getItem("cinderBudget");if(b)$("budget").value=b}catch(e){}
+const q=$("q"),res=$("results");
+q.addEventListener("input",()=>{const s=q.value.trim().toLowerCase();if(s.length<2){res.style.display="none";return}
+  const hits=P.filter(p=>p.name.toLowerCase().includes(s)||p.desc.toLowerCase().includes(s)||p.rules.some(r=>r.slice(1,3).join(" ").toLowerCase().includes(s))).slice(0,12);
+  res.innerHTML=hits.length?hits.map(p=>`<button data-i="${p.i}"><i class="ico" style="${icoStyle(p,32)}"></i><span>${esc(p.name)}<small>${esc(TREES[p.tree].name)}${p.line>=0?" · "+esc(LINES[p.line].name):""}</small></span></button>`).join(""):`<p class="note" style="padding:8px">No perk matches.</p>`;res.style.display="block"});
+res.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=P[+b.dataset.i];view=p.tree;sel=p.i;res.style.display="none";q.value="";render()});
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))res.style.display="none"});
+const fromHash=()=>{if(location.hash.length>4&&decode(location.hash)){sel=START[view]??P.find(p=>p.tree===view).i;return true}return false};
+addEventListener("hashchange",()=>{if(location.hash.slice(1)!==encode()&&fromHash())render()});
+if(!fromHash()){say("Example Knight build loaded. Press Reset all to start fresh.");[["bonus_knight_damage",2],["mana_conduit",3],["enchanted_blade",2],["arcane_ward",1],["fortified",1],["quick_learner",2]].forEach(([id,t])=>{const p=P.find(x=>x.id===id);if(p)raise(p.i,t)});sel=P.find(x=>x.id==="enchanted_blade")?.i??START[view]}
+const ro=new ResizeObserver(()=>renderSky());ro.observe($("sky"));
+render();
+}
+</script>
+</body>
+</html>
