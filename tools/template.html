@@ -97,6 +97,27 @@ td.on{color:var(--ember2);font-weight:700}
 footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.sky{height:72vh;min-height:460px}}
 @media(max-width:600px){.sky{height:min(78vh,150vw);min-height:420px}.search{margin-left:0;width:100%}.skyhead .pts strong{font-size:24px}}
+#sheet{display:none}
+@media print{
+@page{size:A4;margin:12mm}
+body>*:not(#sheet){display:none!important}
+html,body{background:#fff!important;color:#111!important}
+#sheet{display:block;color:#111;font:11pt/1.4 "Nunito Sans",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheet h1{font:700 22pt/1.1 Cinzel,Georgia,serif;margin:0}
+#sheet .sub{color:#555;margin:2px 0 10px}
+#sheet .sum{display:flex;gap:24px;flex-wrap:wrap;border:1px solid #ccc;border-radius:8px;padding:8px 12px;margin-bottom:14px}
+#sheet .sum b{display:block;font:700 16pt/1.1 Cinzel,serif;color:#c2410c}
+#sheet section{break-inside:avoid-page;margin:0 0 14px}
+#sheet h2{font:700 15pt/1.2 Cinzel,serif;margin:0 0 2px}
+#sheet .need{color:#555;margin:0 0 6px;font-size:10pt}
+#sheet svg{display:block;width:100%;height:300px;background:#160f22;border-radius:8px;margin:0 0 8px}
+#sheet table{width:100%;border-collapse:collapse;font-size:9.5pt}
+#sheet th,#sheet td{border-top:1px solid #ddd;padding:4px;vertical-align:top;text-align:left;white-space:normal;color:#111}
+#sheet thead th{border-top:0;color:#555}
+#sheet .ico{width:28px;height:28px;border-radius:4px;border:0}
+#sheet .link{word-break:break-all;font-size:9pt;color:#333}
+#sheet .foot{color:#777;font-size:8.5pt;margin-top:10px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -121,7 +142,7 @@ footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
       <div class="total"><div><h3>Your build</h3><span class="meta" id="sumLine"></span></div><strong id="total">0</strong></div>
       <label class="budget" for="budget">Class points you have <input id="budget" type="number" min="0" max="9000" inputmode="numeric" placeholder="any"> <span id="left"></span></label>
       <div class="trees" id="trees"></div>
-      <div class="btns"><button class="main" id="copyCode">Copy build code</button><button id="copyText">Copy as text</button><button id="undo">Undo</button><button id="resetTree">Reset subclass</button><button id="resetAll">Reset all</button></div>
+      <div class="btns"><button class="main" id="copyCode">Copy build code</button><button id="copyText">Copy as text</button><button id="pdf">Save as PDF</button><button id="undo">Undo</button><button id="resetTree">Reset subclass</button><button id="resetAll">Reset all</button></div>
       <div class="code"><input id="codeIn" placeholder="Paste a build code" aria-label="Paste a build code" autocomplete="off"><div class="btns"><button id="load">Load</button></div></div>
       <p class="note" id="msg">Your build also lives in this page's link, so Share → Copy link sends it as it is.</p>
     </div>
@@ -129,6 +150,7 @@ footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
 </main>
 <footer>Fan-made planner for the CinderRPG community. Perk names, numbers, costs and level gates are read from the CinderExtras Two mod; perk icons are the mod's own art. Some perk texts are still placeholders in the mod itself, so the numbers table and How it works notes are the best guide. Monk has no perk tree in this build.</footer>
 <div id="tip"></div>
+<div id="sheet" aria-hidden="true"></div>
 <script>
 {
 const D = /*DATA*/;
@@ -272,6 +294,26 @@ $("trees").addEventListener("click",e=>{const b=e.target.closest("button[data-v]
 const say=t=>{$("msg").textContent=t};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
 $("copyCode").addEventListener("click",async()=>{const c=encode();$("codeIn").value=c;say(await copy(c)?"Build code copied. Others paste it into the box above and press Load.":"Copy was blocked. The code is in the box above, select and copy it.")});
+function treeMini(ti){
+  const mem=P.filter(p=>p.tree===ti);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;mem.forEach(p=>{const q=POS[p.i];x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});
+  const pad=40,vx=x0-pad,vy=y0-pad,vw=x1-x0+pad*2,vh=y1-y0+pad*2;
+  const col=p=>p.line>=0?LINES[p.line].col:"#e8e8f0";
+  let e="";mem.forEach(p=>{if(p.parent<0)return;const a=POS[p.parent],b=POS[p.i],on=tiers[p.i]&&tiers[p.parent];e+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?"#ffb37a":col(p)}" stroke-opacity="${on?1:.35}" stroke-width="${on?4:2}"/>`});
+  const n=mem.map(p=>{const q=POS[p.i],t=tiers[p.i],S=isCap(p)?40:30,h=S/2;
+    const ico=p.icon<0?"":`<svg x="${-h}" y="${-h}" width="${S}" height="${S}" viewBox="${(p.icon%20)*32} ${Math.floor(p.icon/20)*32} 32 32"><use href="#atlP"/></svg>`;
+    const tag=t&&!isCap(p)?`<text y="${h+14}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffc08a">${["","I","II","III"][t]}</text>`:"";
+    return `<g transform="translate(${q.x} ${q.y})"><g opacity="${t?1:.3}">${ico}</g><rect x="${-h}" y="${-h}" width="${S}" height="${S}" rx="3" fill="none" stroke="${t?"#ffb37a":col(p)}" stroke-width="${t?3:1.5}"/>${tag}</g>`}).join("");
+  return `<svg viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet"><defs><image id="atlP${ti}" href="${ATL}" width="640" height="640" style="image-rendering:pixelated"/></defs>${e.replaceAll("#atlP","#atlP"+ti)}${n.replaceAll('href="#atlP"',`href="#atlP${ti}"`)}</svg>`}
+function buildSheet(){
+  const used=TREES.filter(T=>treePts(T.i)), url="https://faris25-dev.github.io/CinderRPG-Perk-Planner/#"+encode();
+  const fmtCur=(p,t)=>p.vals.filter(v=>!v[2]).map(v=>`${esc(v[0]||"Value")}: ${esc(fmt(v[3+Math.min(t,v.length-3)-1],v[1]))}`).join(" · ");
+  const secs=used.map(T=>{const [a,m]=needsFor(T.i);const rows=P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>{const t=tiers[p.i];return `<tr><td><i class="ico" style="${icoStyle(p,28)}"></i></td><td><b>${esc(p.name)}</b><br><span style="color:#555">${isCap(p)?"Capstone":"Tier "+["","I","II","III"][t]} · ${total(p,t)} pt${p.line>=0?" · "+esc(LINES[p.line].name):""}</span></td><td>${esc(blurb(p))}${fmtCur(p,t)?`<br><span style="color:#c2410c">${fmtCur(p,t)}</span>`:""}</td></tr>`}).join("");
+    return `<section><h2>${esc(T.name)} · ${treePts(T.i)} points</h2><p class="need">${T.i===0?"No level needed":`Needs ${esc(T.name)} level ${a} and ${esc(T.mastery)} mastery ${m}`}</p>${T.i?treeMini(T.i):""}<table><thead><tr><th style="width:36px"></th><th style="width:30%">Perk</th><th>What it does (at your tier)</th></tr></thead><tbody>${rows}</tbody></table></section>`}).join("");
+  const d=new Date();
+  $("sheet").innerHTML=`<h1>CinderRPG build</h1><p class="sub">Made with the CinderRPG perk planner by Night · ${d.toLocaleDateString()}</p><div class="sum"><div><b>${allPts()}</b>class points</div><div><b>${P.filter(p=>tiers[p.i]).length}</b>perks</div><div><b>${used.filter(T=>T.i).length}</b>subclass${used.filter(T=>T.i).length===1?"":"es"}</div></div>${secs||"<p>No perks picked yet.</p>"}<p class="link"><b>Open this build:</b> ${esc(url)}<br><b>Build code:</b> ${esc(encode())}</p><p class="foot">Data from CinderExtras Two (Dec 6E build). Fan-made, not an official BigHat Studios product.</p>`}
+$("pdf").addEventListener("click",()=>{if(!allPts()){say("Pick some perks first.");return}buildSheet();
+  let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
+  try{window.print();say(framed?"If no print window opened, use the public site (faris25-dev.github.io/CinderRPG-Perk-Planner) to save as PDF.":"In the print window, choose Save as PDF.")}catch(e){say("Your browser blocked printing here. Open the public site to save as PDF.")}});
 $("copyText").addEventListener("click",async()=>{const parts=TREES.filter(T=>treePts(T.i)).map(T=>{const [a,m]=needsFor(T.i);return `${T.name} (${treePts(T.i)} pts${T.i?`, lv ${a}, ${T.mastery} mastery ${m}`:""}): `+P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>p.name+(isCap(p)?"":" "+["","I","II","III"][tiers[p.i]])).join(", ")});
   const txt=`CinderRPG build, ${allPts()} class points\n${parts.join("\n")}\nBuild code: ${encode()}`;say(await copy(txt)?"Build copied as text, ready for Discord.":"Copy was blocked by the browser.")});
 $("undo").addEventListener("click",()=>{if(undo.length){tiers=undo.pop();render()}else say("Nothing to undo.")});
