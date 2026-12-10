@@ -2,7 +2,7 @@
 
 A perk planner for the [CinderRPG](https://store.bighatstudios.com) Minecraft server, made by Night.
 
-**Open it:** https://faris25-dev.github.io/cinderrpg-perk-planner/
+**Open it:** https://faris25-dev.github.io/CinderRPG-Perk-Planner/
 
 - Pick a class and subclass, click perks in the constellation to buy tiers (right-click removes one).
 - See every perk's icon, description, per-tier numbers, "how it works" notes, point cost and the subclass/mastery level it needs.
