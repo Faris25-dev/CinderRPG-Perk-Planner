@@ -192,7 +192,7 @@ LINES.forEach(L=>{
 P.forEach(p=>{if(p.parent>=0)P[p.parent].kids.push(p.i)});
 const rawGate=(p,t)=>{if(p.tree===0)return null;if(OVERRIDE[p.id])return OVERRIDE[p.id][Math.min(t,3)-1];if(isCap(p))return CAP_GATE;return GATES[p.row===0?0:Math.min(p.row,7)][t-1]};
 // In game the subclass level for every tier is the tier 1 level (checked on the server)
-const gate=(p,t)=>{const g=rawGate(p,t);return g?[rawGate(p,1)[0],g[1]]:null};
+const gate=(p,t)=>rawGate(p,1);
 const jhash=s=>{let h=0;for(const c of s)h=(Math.imul(h,31)+c.charCodeAt(0))|0;return h};
 // Same placement rules as the mod's own perk screen
 const POS=new Array(N);
