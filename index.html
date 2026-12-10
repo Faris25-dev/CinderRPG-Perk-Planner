@@ -133,7 +133,7 @@ html,body{background:#fff!important;color:#111!important}
 </nav>
 <main>
   <section class="sky" id="sky">
-    <div class="skyhead"><div><h2 id="treeName"></h2><p id="treeSub"></p></div><div class="pts"><strong id="treePts">0</strong><span class="by">points here</span></div></div>
+    <div class="skyhead"><div><h2 id="treeName"></h2><p id="treeSub"></p></div><div class="pts"><strong id="treePts">0</strong><span class="by">perk points here</span></div></div>
     <svg id="svg" role="img" aria-label="Perk tree"></svg>
     <p class="hint">Click a star to inspect it, click it again to add a tier. Right-click removes a tier. Missing prerequisites are added for you.</p>
   </section>
@@ -144,6 +144,7 @@ html,body{background:#fff!important;color:#111!important}
       <label class="budget" for="ign">Your IGN <input id="ign" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Steve" style="width:150px;text-align:left"></label>
       <label class="budget" for="budget">Class points you have <input id="budget" type="number" min="0" max="9000" inputmode="numeric" placeholder="any"> <span id="left"></span></label>
       <div class="trees" id="trees"></div>
+      <p class="note" id="lvlNote">Total includes subclass levels (tiers cost 1, 1, 2, 2, 3, 3, 4, 4, 5, 5: 30 points for level 10) and 5 points to unlock each class.</p>
       <div class="btns"><button class="main" id="copyCode">Copy build code</button><button id="copyText">Copy as text</button><button id="pdf">Save as PDF</button><button id="undo">Undo</button><button id="resetTree">Reset subclass</button><button id="resetAll">Reset all</button></div>
       <div class="code"><input id="codeIn" placeholder="Paste a build code" aria-label="Paste a build code" autocomplete="off"><div class="btns"><button id="load">Load</button></div></div>
       <p class="note" id="msg">Your build also lives in this page's link, so Share → Copy link sends it as it is.</p>
@@ -218,7 +219,14 @@ function raise(i,t){const p=P[i];if(tiers[i]>=t)return;
 function drop(i){tiers[i]=0;const p=P[i];p.kids.forEach(k=>{if(tiers[k])drop(k)});if(p.line>=0&&!isCap(p)&&NEEDS[p.line].includes(i)&&CAPS[p.line]!=null)tiers[CAPS[p.line]]=0}
 function setTier(i,t){t=Math.max(0,Math.min(t,maxT(P[i])));if(t===tiers[i])return;snapshot();if(t===0)drop(i);else if(t>tiers[i])raise(i,t);else tiers[i]=t;render()}
 const treePts=ti=>P.reduce((s,p)=>s+(p.tree===ti?total(p,tiers[p.i]):0),0);
-const allPts=()=>P.reduce((s,p)=>s+total(p,tiers[p.i]),0);
+const perkPts=()=>P.reduce((s,p)=>s+total(p,tiers[p.i]),0);
+const SUB_COST=[1,1,2,2,3,3,4,4,5,5], CLASS_UNLOCK=5;
+const lvlPts=l=>SUB_COST.slice(0,l).reduce((a,b)=>a+b,0);
+const archOf=ti=>ARCH.findIndex(a=>a[1].includes(TREES[ti].key));
+const usedArch=()=>{const s=new Set();TREES.forEach(T=>{if(T.i&&treePts(T.i))s.add(archOf(T.i))});return s.size};
+const levelPtsAll=()=>TREES.reduce((s,T)=>s+(T.i&&treePts(T.i)?lvlPts(needsFor(T.i)[0]):0),0);
+const allPts=()=>perkPts()+levelPtsAll()+usedArch()*CLASS_UNLOCK;
+const breakdown=()=>{const a=perkPts(),b=levelPtsAll(),c=usedArch()*CLASS_UNLOCK;return `${a} on perks, ${b} on subclass levels, ${c} on class unlocks`};
 const needsFor=ti=>{let a=0,b=0;P.forEach(p=>{if(p.tree!==ti)return;for(let t=1;t<=tiers[p.i];t++){const g=gate(p,t);if(g){a=Math.max(a,g[0]);b=Math.max(b,g[1])}}});return[a,b]};
 const fmt=(v,u)=>{const n=Number.isInteger(v)?String(v):String(+v.toFixed(2));const [s,pl]=UNITS[u];return n+(pl&&v===1?s.slice(0,-1):s)};
 const gateText=(p,t)=>{const g=gate(p,t);if(!g)return "No level needed";const T=TREES[p.tree];return `${T.name} level ${g[0]} · ${T.mastery} mastery ${g[1]}`};
@@ -272,16 +280,17 @@ function renderDetail(){
   const rows=p.vals.map(v=>`<tr class="${v[2]?"adv":""}"><td>${esc(v[0]||"Value")}</td>${v.slice(3).map((x,k)=>`<td class="${t===k+1?"on":""}">${esc(fmt(x,v[1]))}</td>`).join("")}</tr>`).join("");
   const head=mt===1?"":`<thead><tr><th></th><th>T1</th><th>T2</th><th>T3</th></tr></thead>`;
   let costs=[];for(let k=1;k<=mt;k++)costs.push(`${mt===1?"":"T"+k+": "}${cost(p,k)} pt · ${gateText(p,k)}`);
-  let extra="";if(t<mt){const save=tiers.slice();raise(sel,t+1);const add=allPts()-P.reduce((s,q)=>s+total(q,save[q.i]),0)-(total(p,t+1)-total(p,t));tiers=save;if(add>0)extra=`<p class="note">Next tier also adds prerequisites worth ${add} point${add>1?"s":""}.</p>`}
+  let extra="";if(t<mt){const save=tiers.slice();raise(sel,t+1);const add=perkPts()-P.reduce((s,q)=>s+total(q,save[q.i]),0)-(total(p,t+1)-total(p,t));tiers=save;if(add>0)extra=`<p class="note">Next tier also adds prerequisites worth ${add} point${add>1?"s":""}.</p>`}
   if(isCap(p)){const other=P.find(o=>o.tree===p.tree&&isCap(o)&&o.i!==sel&&tiers[o.i]);extra+=`<p class="note">Needs every perk in the ${esc(L.name)} line${p.tree===TK.KNIGHT.i&&L.name==="Paladin"?" except Oath Breaker":""}. One capstone per subclass${other?`; taking it drops <b>${esc(other.name)}</b>`:""}.</p>`}
   el.innerHTML=`<div class="dh"><i class="ico big" style="${icoStyle(p,64)}"></i><div><h3>${esc(p.name)}</h3><p class="meta">${esc(where)}${p.cd?` · ${p.cd >= 60 ? (p.cd/60)+" min" : p.cd+" s"} cooldown`:""}</p></div></div><div class="tiers">${btns}</div>${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${how(p)}${rows?`<div class="scroll"><table>${head}<tbody>${rows}</tbody></table></div>`:""}<p class="note">${costs.map(esc).join("<br>")}</p>${extra}`;
 }
 function renderBuild(){$("owner").textContent=owner();document.title=ign?`${ign}'s build, CinderRPG perk planner`:"CinderRPG perk planner";
   const tot=allPts();$("total").textContent=tot;
-  const owned=P.filter(p=>tiers[p.i]).length;$("sumLine").textContent=owned?`${owned} perk${owned>1?"s":""}, ${tot} class point${tot===1?"":"s"}`:"Nothing picked yet";
+  const owned=P.filter(p=>tiers[p.i]).length;$("sumLine").textContent=owned?`${owned} perk${owned>1?"s":""} · ${breakdown()}`:"Nothing picked yet";
   const b=parseInt($("budget").value,10);$("left").innerHTML=isNaN(b)?"":(b-tot>=0?`${b-tot} left`:`<span class="warn">${tot-b} over</span>`);
   const used=TREES.filter(T=>treePts(T.i));
-  $("trees").innerHTML=used.length?used.map(T=>{const [a,m]=needsFor(T.i);const cap=P.find(p=>p.tree===T.i&&isCap(p)&&tiers[p.i]);return `<button data-v="${T.i}"><span>${esc(T.name)}${cap?` · ${esc(cap.name)}`:""}</span><strong>${treePts(T.i)} pts</strong><small>${T.i===0?"No level needed":`Needs ${esc(T.name)} level ${a} · ${esc(T.mastery)} mastery ${m}`}</small></button>`}).join(""):`<p class="note">Pick perks in any subclass. Points from every tree add up here, with the levels the build needs.</p>`;
+  $("trees").innerHTML=used.length?used.map(T=>{const [a,m]=needsFor(T.i);const cap=P.find(p=>p.tree===T.i&&isCap(p)&&tiers[p.i]);return `<button data-v="${T.i}"><span>${esc(T.name)}${cap?` · ${esc(cap.name)}`:""}</span><strong>${treePts(T.i)+(T.i?lvlPts(a):0)} pts</strong><small>${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · ${esc(T.mastery)} mastery ${m}`}</small></button>`}).join(""):`<p class="note">Pick perks in any subclass. Points from every tree add up here, with the levels the build needs.</p>`;
+  $("lvlNote").style.display=used.some(T=>T.i)?"":"none";
 }
 function render(){monk=false;renderTabs();renderSky();renderDetail();renderBuild();try{history.replaceState(null,"","#"+encode())}catch(e){}}
 // Events
@@ -312,14 +321,14 @@ function buildSheet(){
   const used=TREES.filter(T=>treePts(T.i)), url="https://faris25-dev.github.io/CinderRPG-Perk-Planner/#"+encode();
   const fmtCur=(p,t)=>p.vals.filter(v=>!v[2]).map(v=>`${esc(v[0]||"Value")}: ${esc(fmt(v[3+Math.min(t,v.length-3)-1],v[1]))}`).join(" · ");
   const secs=used.map(T=>{const [a,m]=needsFor(T.i);const rows=P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>{const t=tiers[p.i];return `<tr><td><i class="ico" style="${icoStyle(p,28)}"></i></td><td><b>${esc(p.name)}</b><br><span style="color:#555">${isCap(p)?"Capstone":"Tier "+["","I","II","III"][t]} · ${total(p,t)} pt${p.line>=0?" · "+esc(LINES[p.line].name):""}</span></td><td>${esc(blurb(p))}${fmtCur(p,t)?`<br><span style="color:#c2410c">${fmtCur(p,t)}</span>`:""}</td></tr>`}).join("");
-    return `<section><h2>${esc(T.name)} · ${treePts(T.i)} points</h2><p class="need">${T.i===0?"No level needed":`Needs ${esc(T.name)} level ${a} and ${esc(T.mastery)} mastery ${m}`}</p>${T.i?treeMini(T.i):""}<table><thead><tr><th style="width:36px"></th><th style="width:30%">Perk</th><th>What it does (at your tier)</th></tr></thead><tbody>${rows}</tbody></table></section>`}).join("");
+    return `<section><h2>${esc(T.name)} · ${treePts(T.i)+(T.i?lvlPts(a):0)} points</h2><p class="need">${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · needs ${esc(T.mastery)} mastery ${m}`}</p>${T.i?treeMini(T.i):""}<table><thead><tr><th style="width:36px"></th><th style="width:30%">Perk</th><th>What it does (at your tier)</th></tr></thead><tbody>${rows}</tbody></table></section>`}).join("");
   const d=new Date();
-  $("sheet").innerHTML=`<h1>${esc(ign?ign+"'s CinderRPG build":"CinderRPG build")}</h1><p class="sub">Made with the CinderRPG perk planner by Night · ${d.toLocaleDateString()}</p><div class="sum"><div><b>${allPts()}</b>class points</div><div><b>${P.filter(p=>tiers[p.i]).length}</b>perks</div><div><b>${used.filter(T=>T.i).length}</b>subclass${used.filter(T=>T.i).length===1?"":"es"}</div></div>${secs||"<p>No perks picked yet.</p>"}<p class="link"><b>Open this build:</b> ${esc(url)}<br><b>Build code:</b> ${esc(encode())}</p><p class="foot">Made by Night. CinderRPG and its perks belong to Luci.</p>`}
+  $("sheet").innerHTML=`<h1>${esc(ign?ign+"'s CinderRPG build":"CinderRPG build")}</h1><p class="sub">Made with the CinderRPG perk planner by Night · ${d.toLocaleDateString()}</p><div class="sum"><div><b>${allPts()}</b>class points</div><div><b>${perkPts()}</b>on perks</div><div><b>${levelPtsAll()}</b>on subclass levels</div><div><b>${usedArch()*CLASS_UNLOCK}</b>class unlocks</div><div><b>${P.filter(p=>tiers[p.i]).length}</b>perks</div><div><b>${used.filter(T=>T.i).length}</b>subclass${used.filter(T=>T.i).length===1?"":"es"}</div></div>${secs||"<p>No perks picked yet.</p>"}<p class="link"><b>Open this build:</b> ${esc(url)}<br><b>Build code:</b> ${esc(encode())}</p><p class="foot">Made by Night. CinderRPG and its perks belong to Luci.</p>`}
 $("pdf").addEventListener("click",()=>{if(!allPts()){say("Pick some perks first.");return}buildSheet();
   let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
   try{window.print();say(framed?"If no print window opened, use the public site (faris25-dev.github.io/CinderRPG-Perk-Planner) to save as PDF.":"In the print window, choose Save as PDF.")}catch(e){say("Your browser blocked printing here. Open the public site to save as PDF.")}});
-$("copyText").addEventListener("click",async()=>{const parts=TREES.filter(T=>treePts(T.i)).map(T=>{const [a,m]=needsFor(T.i);return `${T.name} (${treePts(T.i)} pts${T.i?`, lv ${a}, ${T.mastery} mastery ${m}`:""}): `+P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>p.name+(isCap(p)?"":" "+["","I","II","III"][tiers[p.i]])).join(", ")});
-  const txt=`${ign?ign+"'s CinderRPG build":"CinderRPG build"}, ${allPts()} class points\n${parts.join("\n")}\nBuild code: ${encode()}`;say(await copy(txt)?"Build copied as text, ready for Discord.":"Copy was blocked by the browser.")});
+$("copyText").addEventListener("click",async()=>{const parts=TREES.filter(T=>treePts(T.i)).map(T=>{const [a,m]=needsFor(T.i);return `${T.name} (${treePts(T.i)} perk pts${T.i?`, level ${a} = ${lvlPts(a)} pts, ${T.mastery} mastery ${m}`:""}): `+P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>p.name+(isCap(p)?"":" "+["","I","II","III"][tiers[p.i]])).join(", ")});
+  const txt=`${ign?ign+"'s CinderRPG build":"CinderRPG build"}, ${allPts()} class points (${breakdown()})\n${parts.join("\n")}\nBuild code: ${encode()}`;say(await copy(txt)?"Build copied as text, ready for Discord.":"Copy was blocked by the browser.")});
 $("undo").addEventListener("click",()=>{if(undo.length){tiers=undo.pop();render()}else say("Nothing to undo.")});
 $("resetTree").addEventListener("click",()=>{snapshot();P.forEach(p=>{if(p.tree===view)tiers[p.i]=0});render()});
 $("resetAll").addEventListener("click",()=>{snapshot();tiers=new Uint8Array(N);render()});
