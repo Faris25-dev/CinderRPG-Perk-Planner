@@ -237,6 +237,7 @@ const levelPtsAll=()=>TREES.reduce((s,T)=>s+(T.i&&treePts(T.i)?lvlPts(needsFor(T
 const allPts=()=>perkPts()+levelPtsAll()+usedArch()*CLASS_UNLOCK;
 const breakdown=()=>{const a=perkPts(),b=levelPtsAll(),c=usedArch()*CLASS_UNLOCK;return `${a} on perks, ${b} on subclass levels, ${c} on class unlocks`};
 const needsFor=ti=>{let a=0,b=0;P.forEach(p=>{if(p.tree!==ti)return;for(let t=1;t<=tiers[p.i];t++){const g=gate(p,t);if(g){a=Math.max(a,g[0]);b=Math.max(b,g[1])}}});return[a,b]};
+const neededBy=ti=>{let a=0,w=null;P.forEach(p=>{if(p.tree!==ti||!tiers[p.i])return;const g=gate(p,tiers[p.i]);if(g&&g[0]>a){a=g[0];w=p}});return w?w.name+(isCap(w)?"":" "+["","I","II","III"][tiers[w.i]]):""};
 const fmt=(v,u)=>{const n=Number.isInteger(v)?String(v):String(+v.toFixed(2));const [s,pl]=UNITS[u];return n+(pl&&v===1?s.slice(0,-1):s)};
 const gateText=(p,t)=>{const g=gate(p,t);if(!g)return "No level needed";const T=TREES[p.tree];return `${T.name} level ${g[0]} · ${T.mastery} mastery ${g[1]}`};
 // UI
@@ -298,14 +299,14 @@ function renderBuild(){$("owner").textContent=owner();document.title=ign?`${ign}
   const owned=P.filter(p=>tiers[p.i]).length;$("sumLine").textContent=owned?`${owned} perk${owned>1?"s":""} · ${breakdown()}`:"Nothing picked yet";$("grand").innerHTML=owned?`<b style="color:var(--ink)">${tot} class points in all</b>`:"";
   const b=parseInt($("budget").value,10);$("left").innerHTML=isNaN(b)?"":(b-tot>=0?`${b-tot} left`:`<span class="warn">${tot-b} over</span>`);
   const used=TREES.filter(T=>treePts(T.i));
-  $("trees").innerHTML=used.length?used.map(T=>{const [a,m]=needsFor(T.i);const cap=P.find(p=>p.tree===T.i&&isCap(p)&&tiers[p.i]);return `<button data-v="${T.i}"><span>${esc(T.name)}${cap?` · ${esc(cap.name)}`:""}</span><strong>${treePts(T.i)}${T.i?plus(lvlPts(a)):""} pts</strong><small>${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · ${esc(T.mastery)} mastery ${m}`}</small></button>`}).join(""):`<p class="note">Pick perks in any subclass. Points from every tree add up here, with the levels the build needs.</p>`;
+  $("trees").innerHTML=used.length?used.map(T=>{const [a,m]=needsFor(T.i);const cap=P.find(p=>p.tree===T.i&&isCap(p)&&tiers[p.i]);return `<button data-v="${T.i}"><span>${esc(T.name)}${cap?` · ${esc(cap.name)}`:""}</span><strong>${treePts(T.i)}${T.i?plus(lvlPts(a)):""} pts</strong><small>${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a}${neededBy(T.i)?` (set by ${esc(neededBy(T.i))})`:""} · ${esc(T.mastery)} mastery ${m}`}</small></button>`}).join(""):`<p class="note">Pick perks in any subclass. Points from every tree add up here, with the levels the build needs.</p>`;
   $("lvlNote").style.display=used.some(T=>T.i)?"":"none";
 }
 function renderLvls(){const el=$("lvls");const T=TREES[view];
   if(monk||!T||view===0){el.style.display="none";return}el.style.display="";
   const need=lvlOf(view),inf=SUBINFO[T.key]||["",""];let run=0;
   const rows=SUB_COST.map((c,k)=>{run+=c;return `<tr><td class="${k+1===need?"need":""}">Level ${k+1}</td><td>${c} pt${c>1?"s":""}</td><td>${run}</td></tr>`}).join("");
-  el.innerHTML=`<h3>${esc(T.name)} levels</h3><p class="meta">${need?`Your perks here need level ${need}: <em class="lv" style="margin:0">+${lvlPts(need)} points</em>`:"Pick perks to see the level they need"}</p>${inf[0]?`<p class="bon">${esc(inf[0])}<br>${esc(inf[1])}</p>`:""}<div class="scroll"><table><thead><tr><th>Level</th><th>Cost</th><th>Running total</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Unlocking ${esc(ARCH[archOf(view)][0])} costs ${CLASS_UNLOCK} points first. Levels, perks and unlocks all use the same class points.</p>`}
+  el.innerHTML=`<h3>${esc(T.name)} levels</h3><p class="meta">${need?`Your perks here need level ${need}${neededBy(view)?`, set by ${esc(neededBy(view))}`:""}: <em class="lv" style="margin:0">+${lvlPts(need)} points</em>`:"Pick perks to see the level they need"}</p>${inf[0]?`<p class="bon">${esc(inf[0])}<br>${esc(inf[1])}</p>`:""}<div class="scroll"><table><thead><tr><th>Level</th><th>Cost</th><th>Running total</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Unlocking ${esc(ARCH[archOf(view)][0])} costs ${CLASS_UNLOCK} points first. Levels, perks and unlocks all use the same class points.</p>`}
 function render(){monk=false;renderTabs();renderSky();renderDetail();renderLvls();renderBuild();try{history.replaceState(null,"","#"+encode())}catch(e){}}
 // Events
 $("arch").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=ARCH[+b.dataset.a];const k=a[1].find(k=>TK[k]);view=TK[k].i;sel=START[view]??P.find(p=>p.tree===view).i;render()});
