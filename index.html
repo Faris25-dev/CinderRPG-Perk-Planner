@@ -107,15 +107,15 @@ em.lv{font-style:normal;color:#6fd3ff;font-weight:700;margin-left:6px;font-size:
 @page{size:A4;margin:12mm}
 body>*:not(#sheet){display:none!important}
 html,body{background:#fff!important;color:#111!important}
-#sheet{display:block;color:#111;font:11pt/1.4 "Nunito Sans",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#sheet h1{font:700 22pt/1.1 Cinzel,Georgia,serif;margin:0}
+#sheet{display:block;color:#111;font:11pt/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheet h1{font:700 22pt/1.1 Georgia,serif;margin:0}
 #sheet .sub{color:#555;margin:2px 0 10px}
 #sheet .sum{display:flex;gap:24px;flex-wrap:wrap;border:1px solid #ccc;border-radius:8px;padding:8px 12px;margin-bottom:14px}
-#sheet .sum b{display:block;font:700 16pt/1.1 Cinzel,serif;color:#c2410c}
+#sheet .sum b{display:block;font:700 16pt/1.1 Georgia,serif;color:#c2410c}
 #sheet section{break-inside:avoid-page;margin:0 0 14px}
-#sheet h2{font:700 15pt/1.2 Cinzel,serif;margin:0 0 2px}
+#sheet h2{font:700 15pt/1.2 Georgia,serif;margin:0 0 2px}
 #sheet .need{color:#555;margin:0 0 6px;font-size:10pt}
-#sheet svg{display:block;width:100%;height:300px;background:#160f22;border-radius:8px;margin:0 0 8px}
+#sheet .treeimg{display:block;max-width:100%;max-height:300px;margin-left:auto!important;margin-right:auto!important;border-radius:8px;margin:0 0 8px}
 #sheet table{width:100%;border-collapse:collapse;font-size:9.5pt}
 #sheet th,#sheet td{border-top:1px solid #ddd;padding:4px;vertical-align:top;text-align:left;white-space:normal;color:#111}
 #sheet thead th{border-top:0;color:#555}
@@ -323,20 +323,25 @@ $("trees").addEventListener("click",e=>{const b=e.target.closest("button[data-v]
 const say=t=>{$("msg").textContent=t};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
 $("copyCode").addEventListener("click",async()=>{const c=encode();$("codeIn").value=c;say(await copy(c)?"Build code copied. Others paste it into the box above and press Load.":"Copy was blocked. The code is in the box above, select and copy it.")});
+const atlImg=new Image();atlImg.src=ATL;const ICON_URL={};
+function iconURL(p){if(p.icon<0)return "";if(ICON_URL[p.icon])return ICON_URL[p.icon];
+  try{const c=document.createElement("canvas");c.width=c.height=32;const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(atlImg,(p.icon%20)*32,Math.floor(p.icon/20)*32,32,32,0,0,32,32);ICON_URL[p.icon]=c.toDataURL("image/png")}catch(e){ICON_URL[p.icon]=""}return ICON_URL[p.icon]}
 function treeMini(ti){
   const mem=P.filter(p=>p.tree===ti);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;mem.forEach(p=>{const q=POS[p.i];x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});
-  const pad=40,vx=x0-pad,vy=y0-pad,vw=x1-x0+pad*2,vh=y1-y0+pad*2;
-  const col=p=>p.line>=0?LINES[p.line].col:"#e8e8f0";
-  let e="";mem.forEach(p=>{if(p.parent<0)return;const a=POS[p.parent],b=POS[p.i],on=tiers[p.i]&&tiers[p.parent];e+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?"#ffb37a":col(p)}" stroke-opacity="${on?1:.35}" stroke-width="${on?4:2}"/>`});
-  const n=mem.map(p=>{const q=POS[p.i],t=tiers[p.i],S=isCap(p)?40:30,h=S/2;
-    const ico=p.icon<0?"":`<svg x="${-h}" y="${-h}" width="${S}" height="${S}" viewBox="${(p.icon%20)*32} ${Math.floor(p.icon/20)*32} 32 32"><use href="#atlP"/></svg>`;
-    const tag=t&&!isCap(p)?`<text y="${h+14}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffc08a">${["","I","II","III"][t]}</text>`:"";
-    return `<g transform="translate(${q.x} ${q.y})"><g opacity="${t?1:.3}">${ico}</g><rect x="${-h}" y="${-h}" width="${S}" height="${S}" rx="3" fill="none" stroke="${t?"#ffb37a":col(p)}" stroke-width="${t?3:1.5}"/>${tag}</g>`}).join("");
-  return `<svg viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet"><defs><image id="atlP${ti}" href="${ATL}" width="640" height="640" style="image-rendering:pixelated"/></defs>${e.replaceAll("#atlP","#atlP"+ti)}${n.replaceAll('href="#atlP"',`href="#atlP${ti}"`)}</svg>`}
+  const pad=40,H=420,W=Math.max(420,Math.min(1000,Math.round(H*(x1-x0+pad*2)/(y1-y0+pad*2)))),sc=Math.min(W/(x1-x0+pad*2),H/(y1-y0+pad*2)),ox=W/2-(x0+x1)/2*sc,oy=H/2-(y0+y1)/2*sc,X=v=>ox+v*sc,Y=v=>oy+v*sc;
+  try{const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+    g.fillStyle="#1b1426";g.fillRect(0,0,W,H);
+    const col=p=>p.line>=0?LINES[p.line].col:"#e8e8f0";
+    mem.forEach(p=>{if(p.parent<0)return;const a=POS[p.parent],b=POS[p.i],on=tiers[p.i]&&tiers[p.parent];g.globalAlpha=on?1:.35;g.strokeStyle=on?"#ffb37a":col(p);g.lineWidth=on?4:2;g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.stroke()});
+    mem.forEach(p=>{const q=POS[p.i],t=tiers[p.i],S=(isCap(p)?40:30)*sc,h=S/2,cx=X(q.x),cy=Y(q.y);
+      g.globalAlpha=t?1:.3;if(p.icon>=0)g.drawImage(atlImg,(p.icon%20)*32,Math.floor(p.icon/20)*32,32,32,cx-h,cy-h,S,S);
+      g.globalAlpha=1;g.strokeStyle=t?"#ffb37a":col(p);g.lineWidth=t?3:1.5;g.strokeRect(cx-h,cy-h,S,S);
+      if(t&&!isCap(p)){g.fillStyle="#ffc08a";g.font="bold 13px sans-serif";g.textAlign="center";g.fillText(["","I","II","III"][t],cx,cy+h+14)}});
+    return `<img class="treeimg" alt="" src="${c.toDataURL("image/jpeg",.82)}">`}catch(e){return ""}}
 function buildSheet(){
   const used=TREES.filter(T=>treePts(T.i)), url="https://faris25-dev.github.io/CinderRPG-Perk-Planner/#"+encode();
   const fmtCur=(p,t)=>p.vals.filter(v=>!v[2]).map(v=>`${esc(v[0]||"Value")}: ${esc(fmt(v[3+Math.min(t,v.length-3)-1],v[1]))}`).join(" · ");
-  const secs=used.map(T=>{const [a,m]=needsFor(T.i);const rows=P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>{const t=tiers[p.i];return `<tr><td><i class="ico" style="${icoStyle(p,28)}"></i></td><td><b>${esc(p.name)}</b><br><span style="color:#555">${isCap(p)?"Capstone":"Tier "+["","I","II","III"][t]} · ${total(p,t)} pt${p.line>=0?" · "+esc(LINES[p.line].name):""}</span></td><td>${esc(blurb(p))}${fmtCur(p,t)?`<br><span style="color:#c2410c">${fmtCur(p,t)}</span>`:""}</td></tr>`}).join("");
+  const secs=used.map(T=>{const [a,m]=needsFor(T.i);const rows=P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>{const t=tiers[p.i];return `<tr><td>${iconURL(p)?`<img class="ico" alt="" src="${iconURL(p)}" style="image-rendering:pixelated">`:""}</td><td><b>${esc(p.name)}</b><br><span style="color:#555">${isCap(p)?"Capstone":"Tier "+["","I","II","III"][t]} · ${total(p,t)} pt${p.line>=0?" · "+esc(LINES[p.line].name):""}</span></td><td>${esc(blurb(p))}${fmtCur(p,t)?`<br><span style="color:#c2410c">${fmtCur(p,t)}</span>`:""}</td></tr>`}).join("");
     return `<section><h2>${esc(T.name)} · ${treePts(T.i)}${T.i?`<span style="color:#0284c7"> +${lvlPts(a)}</span>`:""} points</h2><p class="need">${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · needs ${esc(T.mastery)} mastery ${m}`}</p>${T.i?treeMini(T.i):""}<table><thead><tr><th style="width:36px"></th><th style="width:30%">Perk</th><th>What it does (at your tier)</th></tr></thead><tbody>${rows}</tbody></table></section>`}).join("");
   const d=new Date();
   $("sheet").innerHTML=`<h1>${esc(ign?ign+"'s CinderRPG build":"CinderRPG build")}</h1><p class="sub">Made with the CinderRPG perk planner by Night · ${d.toLocaleDateString()}</p><div class="sum"><div><b>${allPts()}</b>class points</div><div><b>${perkPts()}</b>on perks</div><div><b>${levelPtsAll()}</b>on subclass levels</div><div><b>${usedArch()*CLASS_UNLOCK}</b>class unlocks</div><div><b>${P.filter(p=>tiers[p.i]).length}</b>perks</div><div><b>${used.filter(T=>T.i).length}</b>subclass${used.filter(T=>T.i).length===1?"":"es"}</div></div>${secs||"<p>No perks picked yet.</p>"}<p class="link"><b>Open this build:</b> ${esc(url)}<br><b>Build code:</b> ${esc(encode())}</p><p class="foot">Made by Night. CinderRPG and its perks belong to Luci.</p>`}
