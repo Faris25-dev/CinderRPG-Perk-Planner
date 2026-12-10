@@ -98,6 +98,9 @@ td.on{color:var(--ember2);font-weight:700}
 footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.sky{height:72vh;min-height:460px}}
 @media(max-width:600px){.sky{height:min(78vh,150vw);min-height:420px}.search{margin-left:0;width:100%}.skyhead .pts strong{font-size:24px}}
+em.lv{font-style:normal;color:#6fd3ff;font-weight:700;margin-left:6px;font-size:.8em}
+.lvls table td.need,.lvls table td.need~td{color:#6fd3ff;font-weight:700}
+.lvls .bon{font-size:14px;margin:0 0 10px}
 #sheet{display:none}
 @media print{
 @page{size:A4;margin:12mm}
@@ -117,6 +120,7 @@ html,body{background:#fff!important;color:#111!important}
 #sheet thead th{border-top:0;color:#555}
 #sheet .ico{width:28px;height:28px;border-radius:4px;border:0}
 #sheet .link{word-break:break-all;font-size:9pt;color:#333}
+#sheet em.lv{color:#0284c7}
 #sheet .foot{color:#777;font-size:8.5pt;margin-top:10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -133,14 +137,15 @@ html,body{background:#fff!important;color:#111!important}
 </nav>
 <main>
   <section class="sky" id="sky">
-    <div class="skyhead"><div><h2 id="treeName"></h2><p id="treeSub"></p></div><div class="pts"><strong id="treePts">0</strong><span class="by">perk points here</span></div></div>
+    <div class="skyhead"><div><h2 id="treeName"></h2><p id="treeSub"></p></div><div class="pts"><strong id="treePts">0</strong><span class="by">perk <em class="lv" style="margin:0">+level</em> points</span></div></div>
     <svg id="svg" role="img" aria-label="Perk tree"></svg>
     <p class="hint">Click a star to inspect it, click it again to add a tier. Right-click removes a tier. Missing prerequisites are added for you.</p>
   </section>
   <aside>
     <div class="card" id="detail"></div>
+    <div class="card lvls" id="lvls"></div>
     <div class="card">
-      <div class="total"><div><h3 id="owner">Your build</h3><span class="meta" id="sumLine"></span></div><strong id="total">0</strong></div>
+      <div class="total"><div><h3 id="owner">Your build</h3><span class="meta" id="sumLine"></span><span class="meta" id="grand" style="display:block;margin:0"></span></div><strong id="total">0</strong></div>
       <label class="budget" for="ign">Your IGN <input id="ign" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Steve" style="width:150px;text-align:left"></label>
       <label class="budget" for="budget">Class points you have <input id="budget" type="number" min="0" max="9000" inputmode="numeric" placeholder="any"> <span id="left"></span></label>
       <div class="trees" id="trees"></div>
@@ -221,6 +226,9 @@ function setTier(i,t){t=Math.max(0,Math.min(t,maxT(P[i])));if(t===tiers[i])retur
 const treePts=ti=>P.reduce((s,p)=>s+(p.tree===ti?total(p,tiers[p.i]):0),0);
 const perkPts=()=>P.reduce((s,p)=>s+total(p,tiers[p.i]),0);
 const SUB_COST=[1,1,2,2,3,3,4,4,5,5], CLASS_UNLOCK=5;
+const SUBINFO={"KNIGHT": ["Unlocks the ability to use higher tier swords & axes each two levels.", "Flat 2 damage increase with Knight weapons per investment."], "SAMURAI": ["Unlocks the ability to use higher tier katanas & quarterstaffs each two levels.", "Flat 2 damage increase with Samurai weapons per investment."], "SPEARSAINT": ["Unlocks the ability to use higher tier spears & glaives each two levels.", "Flat 2 damage increase with Spearsaint weapons per investment."], "BERSERKER": ["Unlocks the ability to use higher tier giant swords & hammers each two levels.", "Flat 2 damage increase with Berserker weapons per investment."], "DESTRUCTION": ["Unlocks use of higher tier destruction spells per two levels.", "Increases the damage of spells by 3% each level."], "RESTORATION": ["Unlocks use of higher tier restoration spells per two levels.", "Reduces the mana cost of spells by 3% each level."], "CONJURATION": ["Unlocks use of higher tier conjuration spells per two levels.", "Reduces spell charge up time by 3% each level."], "ABJURATION": ["Unlocks use of higher tier abjuration spells per two levels.", "Reduces burnout time by 3% each level."], "CULINARIAN": ["Unlocks the ability to cook higher tier foods per two levels.", "Increases the duration of food buffs by 3 seconds each tier."], "DRUNKARD": ["Increased buff modifiers and durations when drinking alcohol each two levels.", "Increased odds of yielding potions & beverages from chests."], "ARCANIST": ["Unlocks the use of higher tier Artifacts per two levels. Unlocks bonus arcane modifiers.", "Increased odds of artifact yield from boss drops per investment."], "APOTHECARIAN": ["Unlocks the ability to craft higher tier potions every two levels.", "Increases the effectiveness of potions each tier."], "ARCHER": ["Unlocks the ability to use higher tier bows per two levels.", "Flat 2 damage increase with archer weapons per investment."], "BALLISTAS": ["Unlocks use of higher tier crossbows and guns per two levels.", "Flat 2 damage increase with ballista weapons per investment."], "TREASURE_HUNTER": ["Increased Treasure drop chance from Sacks and Chests per level investment.", "Increased chance of killed creatures dropping silver rings per investment."], "BARD": ["Unlocks use of higher tier Bard Instruments per two levels.", "Increased odds of successful performance and increased odds of a perfect performance per investment."], "THIEF": ["Unlocks the ability to lockpick higher tiers of locked chests. Increased chance of lockpick success per level.", "Flat 5% chance decrease per investment to be detected stealing."], "ASSASSIN": ["Unlocks use of higher tier assassin weapons per two levels.", "Flat 0.5 damage increase with assassin weapons per investment."], "MONK": ["Unlocks the use of higher tier Monk weapons per two levels. Unlocks Chi abilities.", "Flat 0.5 damage increase with monk weapons per investment."], "SWASHBUCKLER": ["Unlocks use of higher tier Swashbuckler weapons per two levels.", "Flat 2 damage increase with swashbuckler weapons per investment."], "COLLECTOR": ["Increase yield of ingredient items from treasure chests and sacks.", "Scaling chance for soulgems to drop on kill of shard mobs."], "CHARMER": ["Gain an additional 35 EXP per quest per investment.", "Gain an additional 1 REP per REP quest per investment."], "ENCHANTER": ["Unlocks the ability to use higher tier enchants per two levels.", "Increased enchanting success odds each level."], "SMITH": ["Unlocks the ability to refine weapons & tools to a higher grade per two levels.", "Decrease the cost of disenchanting & unrefining weapons per level."]};
+const plus=n=>n?`<em class="lv">+${n}</em>`:"";
+const lvlOf=ti=>ti&&treePts(ti)?needsFor(ti)[0]:0;
 const lvlPts=l=>SUB_COST.slice(0,l).reduce((a,b)=>a+b,0);
 const archOf=ti=>ARCH.findIndex(a=>a[1].includes(TREES[ti].key));
 const usedArch=()=>{const s=new Set();TREES.forEach(T=>{if(T.i&&treePts(T.i))s.add(archOf(T.i))});return s.size};
@@ -236,14 +244,14 @@ let arch=0;
 function renderTabs(){
   arch=ARCH.findIndex(a=>a[1].includes(TREES[view].key));
   $("arch").innerHTML=ARCH.map((a,i)=>{const pts=a[1].reduce((s,k)=>s+(TK[k]?treePts(TK[k].i):0),0);return `<button data-a="${i}" aria-pressed="${i===arch}">${a[0]}${pts?`<b>${pts}</b>`:""}</button>`}).join("");
-  $("subs").innerHTML=ARCH[arch][0]==="Global"?"":ARCH[arch][1].map(k=>{const T=TK[k];const label=T?T.name:k[0]+k.slice(1).toLowerCase();const pts=T?treePts(T.i):0;return `<button data-k="${k}" aria-pressed="${T&&T.i===view}">${label}${pts?`<b>${pts}</b>`:""}</button>`}).join("");
+  $("subs").innerHTML=ARCH[arch][0]==="Global"?"":ARCH[arch][1].map(k=>{const T=TK[k];const label=T?T.name:k[0]+k.slice(1).toLowerCase();const pts=T?treePts(T.i):0;return `<button data-k="${k}" aria-pressed="${T&&T.i===view}">${label}${pts?`<b>${pts}${T?`<span style="color:#6fd3ff"> +${lvlPts(lvlOf(T.i))}</span>`:""}</b>`:""}</button>`}).join("");
 }
 let monk=false;
 function renderSky(){
   const T=TREES[view], ls=LINES.filter(l=>l.tree===view);
   $("treeName").textContent=monk?"Monk":T.name;
   $("treeSub").textContent=monk?"Rogue subclass":(view===0?"Shared by every class, no level gates":ARCH[arch][0]+" · "+ls.map(l=>l.name).join(", "));
-  $("treePts").textContent=monk?0:treePts(view);
+  $("treePts").innerHTML=monk?"0":treePts(view)+plus(lvlPts(lvlOf(view)));
   const old=$("sky").querySelector(".empty");if(old)old.remove();
   if(monk){svg.innerHTML="";$("sky").insertAdjacentHTML("beforeend",`<div class="empty"><p>Monk has no perk tree in this version of the mod yet.</p></div>`);return}
   const mem=P.filter(p=>p.tree===view);
@@ -285,17 +293,22 @@ function renderDetail(){
   el.innerHTML=`<div class="dh"><i class="ico big" style="${icoStyle(p,64)}"></i><div><h3>${esc(p.name)}</h3><p class="meta">${esc(where)}${p.cd?` · ${p.cd >= 60 ? (p.cd/60)+" min" : p.cd+" s"} cooldown`:""}</p></div></div><div class="tiers">${btns}</div>${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${how(p)}${rows?`<div class="scroll"><table>${head}<tbody>${rows}</tbody></table></div>`:""}<p class="note">${costs.map(esc).join("<br>")}</p>${extra}`;
 }
 function renderBuild(){$("owner").textContent=owner();document.title=ign?`${ign}'s build, CinderRPG perk planner`:"CinderRPG perk planner";
-  const tot=allPts();$("total").textContent=tot;
-  const owned=P.filter(p=>tiers[p.i]).length;$("sumLine").textContent=owned?`${owned} perk${owned>1?"s":""} · ${breakdown()}`:"Nothing picked yet";
+  const tot=allPts(),lp=tot-perkPts();$("total").innerHTML=perkPts()+plus(lp);
+  const owned=P.filter(p=>tiers[p.i]).length;$("sumLine").textContent=owned?`${owned} perk${owned>1?"s":""} · ${breakdown()}`:"Nothing picked yet";$("grand").innerHTML=owned?`<b style="color:var(--ink)">${tot} class points in all</b>`:"";
   const b=parseInt($("budget").value,10);$("left").innerHTML=isNaN(b)?"":(b-tot>=0?`${b-tot} left`:`<span class="warn">${tot-b} over</span>`);
   const used=TREES.filter(T=>treePts(T.i));
-  $("trees").innerHTML=used.length?used.map(T=>{const [a,m]=needsFor(T.i);const cap=P.find(p=>p.tree===T.i&&isCap(p)&&tiers[p.i]);return `<button data-v="${T.i}"><span>${esc(T.name)}${cap?` · ${esc(cap.name)}`:""}</span><strong>${treePts(T.i)+(T.i?lvlPts(a):0)} pts</strong><small>${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · ${esc(T.mastery)} mastery ${m}`}</small></button>`}).join(""):`<p class="note">Pick perks in any subclass. Points from every tree add up here, with the levels the build needs.</p>`;
+  $("trees").innerHTML=used.length?used.map(T=>{const [a,m]=needsFor(T.i);const cap=P.find(p=>p.tree===T.i&&isCap(p)&&tiers[p.i]);return `<button data-v="${T.i}"><span>${esc(T.name)}${cap?` · ${esc(cap.name)}`:""}</span><strong>${treePts(T.i)}${T.i?plus(lvlPts(a)):""} pts</strong><small>${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · ${esc(T.mastery)} mastery ${m}`}</small></button>`}).join(""):`<p class="note">Pick perks in any subclass. Points from every tree add up here, with the levels the build needs.</p>`;
   $("lvlNote").style.display=used.some(T=>T.i)?"":"none";
 }
-function render(){monk=false;renderTabs();renderSky();renderDetail();renderBuild();try{history.replaceState(null,"","#"+encode())}catch(e){}}
+function renderLvls(){const el=$("lvls");const T=TREES[view];
+  if(monk||!T||view===0){el.style.display="none";return}el.style.display="";
+  const need=lvlOf(view),inf=SUBINFO[T.key]||["",""];let run=0;
+  const rows=SUB_COST.map((c,k)=>{run+=c;return `<tr><td class="${k+1===need?"need":""}">Level ${k+1}</td><td>${c} pt${c>1?"s":""}</td><td>${run}</td></tr>`}).join("");
+  el.innerHTML=`<h3>${esc(T.name)} levels</h3><p class="meta">${need?`Your perks here need level ${need}: <em class="lv" style="margin:0">+${lvlPts(need)} points</em>`:"Pick perks to see the level they need"}</p>${inf[0]?`<p class="bon">${esc(inf[0])}<br>${esc(inf[1])}</p>`:""}<div class="scroll"><table><thead><tr><th>Level</th><th>Cost</th><th>Running total</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Unlocking ${esc(ARCH[archOf(view)][0])} costs ${CLASS_UNLOCK} points first. Levels, perks and unlocks all use the same class points.</p>`}
+function render(){monk=false;renderTabs();renderSky();renderDetail();renderLvls();renderBuild();try{history.replaceState(null,"","#"+encode())}catch(e){}}
 // Events
 $("arch").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=ARCH[+b.dataset.a];const k=a[1].find(k=>TK[k]);view=TK[k].i;sel=START[view]??P.find(p=>p.tree===view).i;render()});
-$("subs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const T=TK[b.dataset.k];if(!T){monk=true;sel=null;$("subs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderSky();renderDetail();return}view=T.i;sel=START[view];render()});
+$("subs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const T=TK[b.dataset.k];if(!T){monk=true;sel=null;$("lvls").style.display="none";$("subs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderSky();renderDetail();return}view=T.i;sel=START[view];render()});
 svg.addEventListener("click",e=>{const g=e.target.closest(".node");if(!g)return;const i=+g.dataset.i;if(sel===i)setTier(i,tiers[i]+1);else{sel=i;renderSky();renderDetail()}});
 svg.addEventListener("contextmenu",e=>{const g=e.target.closest(".node");if(!g)return;e.preventDefault();const i=+g.dataset.i;sel=i;setTier(i,tiers[i]-1);renderDetail();renderSky()});
 svg.addEventListener("mousemove",e=>{const g=e.target.closest(".node");if(!g){tip.style.display="none";return}const p=P[+g.dataset.i],t=tiers[p.i];
@@ -321,7 +334,7 @@ function buildSheet(){
   const used=TREES.filter(T=>treePts(T.i)), url="https://faris25-dev.github.io/CinderRPG-Perk-Planner/#"+encode();
   const fmtCur=(p,t)=>p.vals.filter(v=>!v[2]).map(v=>`${esc(v[0]||"Value")}: ${esc(fmt(v[3+Math.min(t,v.length-3)-1],v[1]))}`).join(" · ");
   const secs=used.map(T=>{const [a,m]=needsFor(T.i);const rows=P.filter(p=>p.tree===T.i&&tiers[p.i]).map(p=>{const t=tiers[p.i];return `<tr><td><i class="ico" style="${icoStyle(p,28)}"></i></td><td><b>${esc(p.name)}</b><br><span style="color:#555">${isCap(p)?"Capstone":"Tier "+["","I","II","III"][t]} · ${total(p,t)} pt${p.line>=0?" · "+esc(LINES[p.line].name):""}</span></td><td>${esc(blurb(p))}${fmtCur(p,t)?`<br><span style="color:#c2410c">${fmtCur(p,t)}</span>`:""}</td></tr>`}).join("");
-    return `<section><h2>${esc(T.name)} · ${treePts(T.i)+(T.i?lvlPts(a):0)} points</h2><p class="need">${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · needs ${esc(T.mastery)} mastery ${m}`}</p>${T.i?treeMini(T.i):""}<table><thead><tr><th style="width:36px"></th><th style="width:30%">Perk</th><th>What it does (at your tier)</th></tr></thead><tbody>${rows}</tbody></table></section>`}).join("");
+    return `<section><h2>${esc(T.name)} · ${treePts(T.i)}${T.i?`<span style="color:#0284c7"> +${lvlPts(a)}</span>`:""} points</h2><p class="need">${T.i===0?"No level needed":`${treePts(T.i)} on perks + ${lvlPts(a)} for ${esc(T.name)} level ${a} · needs ${esc(T.mastery)} mastery ${m}`}</p>${T.i?treeMini(T.i):""}<table><thead><tr><th style="width:36px"></th><th style="width:30%">Perk</th><th>What it does (at your tier)</th></tr></thead><tbody>${rows}</tbody></table></section>`}).join("");
   const d=new Date();
   $("sheet").innerHTML=`<h1>${esc(ign?ign+"'s CinderRPG build":"CinderRPG build")}</h1><p class="sub">Made with the CinderRPG perk planner by Night · ${d.toLocaleDateString()}</p><div class="sum"><div><b>${allPts()}</b>class points</div><div><b>${perkPts()}</b>on perks</div><div><b>${levelPtsAll()}</b>on subclass levels</div><div><b>${usedArch()*CLASS_UNLOCK}</b>class unlocks</div><div><b>${P.filter(p=>tiers[p.i]).length}</b>perks</div><div><b>${used.filter(T=>T.i).length}</b>subclass${used.filter(T=>T.i).length===1?"":"es"}</div></div>${secs||"<p>No perks picked yet.</p>"}<p class="link"><b>Open this build:</b> ${esc(url)}<br><b>Build code:</b> ${esc(encode())}</p><p class="foot">Made by Night. CinderRPG and its perks belong to Luci.</p>`}
 $("pdf").addEventListener("click",()=>{if(!allPts()){say("Pick some perks first.");return}buildSheet();
