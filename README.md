@@ -9,7 +9,7 @@ A perk planner for the [CinderRPG](https://store.bighatstudios.com) Minecraft se
 - Totals per tree and for the whole build, with an optional class-point budget.
 - Share a build: the link holds the whole build, or use **Copy build code** / **Copy as text** (for Discord).
 
-The game rules match the server's: each perk tier and capstone costs 1 class point, a perk's subclass level and mastery requirements are the same for every tier,
+The game rules match the server's: perk tiers cost 1 / 1 / 2 class points and capstones 1, subclass level and mastery requirements rise with each tier,
 a capstone needs every perk in its line, and each subclass allows one capstone.
 
 ## Credits
